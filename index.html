@@ -1,0 +1,1466 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise CRM - Google Sheets版</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #030712;
+            color: #f3f4f6;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+        
+        /* Header */
+        header {
+            background-color: #111827;
+            border-bottom: 1px solid #1f2937;
+            padding: 20px 0;
+        }
+        
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 40px;
+        }
+        
+        h1 {
+            font-size: 24px;
+            font-weight: 300;
+            letter-spacing: 0.05em;
+        }
+        
+        nav {
+            display: flex;
+            gap: 30px;
+        }
+        
+        nav button {
+            background: none;
+            border: none;
+            color: #9ca3af;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+        
+        nav button:hover {
+            color: #f3f4f6;
+        }
+        
+        nav button.active {
+            color: #60a5fa;
+        }
+        
+        .btn-primary {
+            background-color: #2563eb;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: background-color 0.2s;
+        }
+        
+        .btn-primary:hover {
+            background-color: #1d4ed8;
+        }
+        
+        .btn-primary:disabled {
+            background-color: #4b5563;
+            cursor: not-allowed;
+        }
+        
+        /* Loading State */
+        .loading {
+            text-align: center;
+            padding: 60px 20px;
+            color: #9ca3af;
+        }
+        
+        .loading-spinner {
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            border: 3px solid #1f2937;
+            border-top-color: #60a5fa;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 16px;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* Setup Screen */
+        .setup-screen {
+            max-width: 600px;
+            margin: 100px auto;
+            background-color: #111827;
+            border: 1px solid #1f2937;
+            border-radius: 8px;
+            padding: 40px;
+        }
+        
+        .setup-screen h2 {
+            font-size: 24px;
+            margin-bottom: 20px;
+        }
+        
+        .setup-screen p {
+            color: #9ca3af;
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+        
+        .setup-screen input {
+            width: 100%;
+            padding: 12px 16px;
+            background-color: #1f2937;
+            border: 1px solid #374151;
+            border-radius: 6px;
+            color: #f3f4f6;
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+        
+        .setup-screen input:focus {
+            outline: none;
+            border-color: #2563eb;
+        }
+        
+        /* Dashboard */
+        .dashboard {
+            padding: 30px 0;
+        }
+        
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .metric-card {
+            background-color: #111827;
+            border: 1px solid #1f2937;
+            border-radius: 8px;
+            padding: 24px;
+        }
+        
+        .metric-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+        
+        .metric-icon {
+            width: 32px;
+            height: 32px;
+        }
+        
+        .metric-value {
+            font-size: 28px;
+            font-weight: 300;
+        }
+        
+        .metric-label {
+            font-size: 14px;
+            color: #9ca3af;
+        }
+        
+        /* Status Distribution */
+        .status-card {
+            background-color: #111827;
+            border: 1px solid #1f2937;
+            border-radius: 8px;
+            padding: 24px;
+        }
+        
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .status-item {
+            text-align: center;
+        }
+        
+        .status-box {
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+        }
+        
+        .status-count {
+            font-size: 32px;
+            font-weight: 300;
+        }
+        
+        .status-label {
+            font-size: 14px;
+        }
+        
+        /* Companies List */
+        .companies-section {
+            padding: 30px 0;
+        }
+        
+        .search-filters {
+            margin-bottom: 30px;
+        }
+        
+        .search-box {
+            position: relative;
+            margin-bottom: 20px;
+        }
+        
+        .search-input {
+            width: 100%;
+            padding: 10px 16px 10px 40px;
+            background-color: #111827;
+            border: 1px solid #374151;
+            border-radius: 6px;
+            color: #f3f4f6;
+            font-size: 14px;
+        }
+        
+        .search-input:focus {
+            outline: none;
+            border-color: #2563eb;
+        }
+        
+        .search-icon {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #9ca3af;
+        }
+        
+        .filter-row {
+            display: flex;
+            gap: 16px;
+        }
+        
+        select {
+            padding: 10px 16px;
+            background-color: #111827;
+            border: 1px solid #374151;
+            border-radius: 6px;
+            color: #f3f4f6;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        
+        select:focus {
+            outline: none;
+            border-color: #2563eb;
+        }
+        
+        /* Table */
+        .table-container {
+            background-color: #111827;
+            border: 1px solid #1f2937;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        th {
+            background-color: #111827;
+            padding: 16px;
+            text-align: left;
+            font-size: 12px;
+            font-weight: 500;
+            color: #9ca3af;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            border-bottom: 1px solid #1f2937;
+        }
+        
+        td {
+            padding: 16px;
+            font-size: 14px;
+            border-bottom: 1px solid #1f2937;
+        }
+        
+        tr:hover {
+            background-color: rgba(55, 65, 81, 0.3);
+        }
+        
+        .status-badge {
+            display: inline-flex;
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .status-A {
+            background-color: rgba(34, 197, 94, 0.2);
+            color: #86efac;
+        }
+        
+        .status-B {
+            background-color: rgba(59, 130, 246, 0.2);
+            color: #93bbfc;
+        }
+        
+        .status-C {
+            background-color: rgba(250, 204, 21, 0.2);
+            color: #fde68a;
+        }
+        
+        .status-D {
+            background-color: rgba(251, 146, 60, 0.2);
+            color: #fdba74;
+        }
+        
+        .status-lost {
+            background-color: rgba(239, 68, 68, 0.2);
+            color: #fca5a5;
+        }
+        
+        .btn-detail {
+            background: none;
+            border: none;
+            color: #60a5fa;
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            transition: color 0.2s;
+        }
+        
+        .btn-detail:hover {
+            color: #93bbfc;
+        }
+        
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+        }
+        
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal-content {
+            background-color: #111827;
+            border: 1px solid #1f2937;
+            border-radius: 8px;
+            padding: 24px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+        
+        .modal-title {
+            font-size: 20px;
+            font-weight: 500;
+        }
+        
+        .btn-close {
+            background: none;
+            border: none;
+            color: #9ca3af;
+            font-size: 24px;
+            cursor: pointer;
+        }
+        
+        .btn-close:hover {
+            color: #f3f4f6;
+        }
+        
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+        
+        .form-group {
+            margin-bottom: 16px;
+        }
+        
+        .form-group.full-width {
+            grid-column: span 2;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            color: #9ca3af;
+        }
+        
+        input, textarea {
+            width: 100%;
+            padding: 10px 16px;
+            background-color: #1f2937;
+            border: 1px solid #374151;
+            border-radius: 6px;
+            color: #f3f4f6;
+            font-size: 14px;
+        }
+        
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #2563eb;
+        }
+        
+        textarea {
+            resize: none;
+        }
+        
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            margin-top: 24px;
+        }
+        
+        .btn-secondary {
+            background: none;
+            border: none;
+            color: #9ca3af;
+            padding: 10px 20px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+        
+        .btn-secondary:hover {
+            color: #f3f4f6;
+        }
+        
+        /* Visit History */
+        .visit-history {
+            margin-top: 24px;
+            padding-top: 24px;
+            border-top: 1px solid #1f2937;
+        }
+        
+        .visit-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+        
+        .visit-item {
+            background-color: #1f2937;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+        
+        .visit-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        
+        .visit-date {
+            font-size: 14px;
+            color: #9ca3af;
+        }
+        
+        .visit-notes {
+            font-size: 14px;
+            color: #d1d5db;
+            white-space: pre-wrap;
+            margin-bottom: 8px;
+        }
+        
+        .visit-next {
+            font-size: 14px;
+            color: #9ca3af;
+        }
+        
+        .company-info-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+        
+        .info-item h3 {
+            font-size: 14px;
+            font-weight: 500;
+            color: #9ca3af;
+            margin-bottom: 4px;
+        }
+        
+        .info-item p {
+            font-size: 14px;
+        }
+        
+        .info-item a {
+            color: #60a5fa;
+            text-decoration: none;
+        }
+        
+        .info-item a:hover {
+            color: #93bbfc;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #6b7280;
+        }
+        
+        .empty-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+        
+        .error-message {
+            background-color: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #fca5a5;
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+        }
+        
+        .success-message {
+            background-color: rgba(34, 197, 94, 0.1);
+            border: 1px solid rgba(34, 197, 94, 0.3);
+            color: #86efac;
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Setup Screen -->
+    <div id="setupScreen" class="setup-screen" style="display: none;">
+        <h2>Google Sheets 設定</h2>
+        <p>Google SheetsのIDを入力してください。</p>
+        <p style="font-size: 12px; color: #6b7280;">
+            例: https://docs.google.com/spreadsheets/d/<strong>ここの部分</strong>/edit
+        </p>
+        <input type="text" id="sheetIdInput" placeholder="1234567890abcdefghijklmnopqrstuvwxyz">
+        <button class="btn-primary" onclick="saveSheetId()" style="width: 100%;">保存して開始</button>
+    </div>
+
+    <!-- Main App -->
+    <div id="mainApp" style="display: none;">
+        <!-- Header -->
+        <header>
+            <div class="container">
+                <div class="header-content">
+                    <div class="header-left">
+                        <h1>Enterprise CRM</h1>
+                        <nav>
+                            <button id="dashboardTab" class="active" onclick="showView('dashboard')">ダッシュボード</button>
+                            <button id="companiesTab" onclick="showView('companies')">企業一覧</button>
+                        </nav>
+                    </div>
+                    <div>
+                        <button class="btn-primary" onclick="showNewCompanyModal()">
+                            <span>＋</span>
+                            <span>新規企業</span>
+                        </button>
+                        <button class="btn-secondary" onclick="resetSheetId()">設定リセット</button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Dashboard View -->
+        <div id="dashboardView" class="dashboard container">
+            <div id="loadingDashboard" class="loading">
+                <div class="loading-spinner"></div>
+                <p>読み込み中...</p>
+            </div>
+            
+            <div id="dashboardContent" style="display: none;">
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-header">
+                            <div class="metric-icon">🏢</div>
+                            <div class="metric-value" id="totalCompanies">0</div>
+                        </div>
+                        <div class="metric-label">登録企業数</div>
+                    </div>
+                    
+                    <div class="metric-card">
+                        <div class="metric-header">
+                            <div class="metric-icon">💰</div>
+                            <div class="metric-value" id="totalRevenue">0</div>
+                        </div>
+                        <div class="metric-label">総売上高（百万円）</div>
+                    </div>
+                    
+                    <div class="metric-card">
+                        <div class="metric-header">
+                            <div class="metric-icon">📅</div>
+                            <div class="metric-value" id="totalVisits">0</div>
+                        </div>
+                        <div class="metric-label">総訪問回数</div>
+                    </div>
+                    
+                    <div class="metric-card">
+                        <div class="metric-header">
+                            <div class="metric-icon">🎯</div>
+                            <div class="metric-value" id="aRankCount">0</div>
+                        </div>
+                        <div class="metric-label">Aランク企業</div>
+                    </div>
+                </div>
+
+                <div class="status-card">
+                    <h2>確度別分布</h2>
+                    <div class="status-grid">
+                        <div class="status-item">
+                            <div class="status-box status-A">
+                                <div class="status-count" id="statusA">0</div>
+                            </div>
+                            <div class="status-label status-A">Aランク</div>
+                        </div>
+                        <div class="status-item">
+                            <div class="status-box status-B">
+                                <div class="status-count" id="statusB">0</div>
+                            </div>
+                            <div class="status-label status-B">Bランク</div>
+                        </div>
+                        <div class="status-item">
+                            <div class="status-box status-C">
+                                <div class="status-count" id="statusC">0</div>
+                            </div>
+                            <div class="status-label status-C">Cランク</div>
+                        </div>
+                        <div class="status-item">
+                            <div class="status-box status-D">
+                                <div class="status-count" id="statusD">0</div>
+                            </div>
+                            <div class="status-label status-D">Dランク</div>
+                        </div>
+                        <div class="status-item">
+                            <div class="status-box status-lost">
+                                <div class="status-count" id="statusLost">0</div>
+                            </div>
+                            <div class="status-label status-lost">失注</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Companies List View -->
+        <div id="companiesView" class="companies-section container" style="display: none;">
+            <div class="search-filters">
+                <div class="search-box">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" class="search-input" id="searchInput" placeholder="企業名・業種で検索..." oninput="filterCompanies()">
+                </div>
+                
+                <div class="filter-row">
+                    <select id="filterStatus" onchange="filterCompanies()">
+                        <option value="all">すべての確度</option>
+                        <option value="A">Aランク</option>
+                        <option value="B">Bランク</option>
+                        <option value="C">Cランク</option>
+                        <option value="D">Dランク</option>
+                        <option value="失注">失注</option>
+                    </select>
+                    
+                    <select id="filterIndustry" onchange="filterCompanies()">
+                        <option value="all">すべての業種</option>
+                    </select>
+                    
+                    <select id="filterSalesperson" onchange="filterCompanies()">
+                        <option value="all">すべての担当者</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="loadingCompanies" class="loading">
+                <div class="loading-spinner"></div>
+                <p>読み込み中...</p>
+            </div>
+
+            <div id="companiesContent" style="display: none;">
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>企業名</th>
+                                <th>業種</th>
+                                <th>売上高</th>
+                                <th>確度</th>
+                                <th>担当者</th>
+                                <th>訪問回数</th>
+                                <th>アクション</th>
+                            </tr>
+                        </thead>
+                        <tbody id="companiesTableBody">
+                            <!-- Companies will be inserted here -->
+                        </tbody>
+                    </table>
+                    
+                    <div id="emptyState" class="empty-state" style="display: none;">
+                        <div class="empty-icon">🏢</div>
+                        <p>該当する企業が見つかりません</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- New Company Modal -->
+        <div id="newCompanyModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title">新規企業登録</h2>
+                    <button class="btn-close" onclick="closeNewCompanyModal()">×</button>
+                </div>
+                
+                <div id="companyFormMessage"></div>
+                
+                <form id="newCompanyForm" onsubmit="handleAddCompany(event)">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>会社名 *</label>
+                            <input type="text" name="companyName" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>業種</label>
+                            <select name="industry">
+                                <option value="">選択してください</option>
+                                <option value="IT">IT</option>
+                                <option value="製造業">製造業</option>
+                                <option value="金融">金融</option>
+                                <option value="小売">小売</option>
+                                <option value="不動産">不動産</option>
+                                <option value="サービス業">サービス業</option>
+                                <option value="その他">その他</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>売上高（百万円）</label>
+                            <input type="number" name="revenue">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>従業員数</label>
+                            <input type="number" name="employees">
+                        </div>
+                        
+                        <div class="form-group full-width">
+                            <label>住所</label>
+                            <input type="text" name="address">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>代表者名</label>
+                            <input type="text" name="ceo">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>先方担当者名</label>
+                            <input type="text" name="contactPerson">
+                        </div>
+                        
+                        <div class="form-group full-width">
+                            <label>SalesforceページURL</label>
+                            <input type="url" name="sfUrl">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>商談月</label>
+                            <input type="month" name="dealMonth">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>リード獲得日</label>
+                            <input type="date" name="leadDate">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>担当者</label>
+                            <input type="text" name="salesperson">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>商談形式</label>
+                            <select name="meetingType">
+                                <option value="対面">対面</option>
+                                <option value="WEB">WEB</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="modal-footer">
+                        <button type="button" class="btn-secondary" onclick="closeNewCompanyModal()">キャンセル</button>
+                        <button type="submit" class="btn-primary" id="submitCompanyBtn">登録</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Company Detail Modal -->
+        <div id="companyDetailModal" class="modal">
+            <div class="modal-content" style="max-width: 800px;">
+                <div class="modal-header">
+                    <h2 class="modal-title" id="detailCompanyName"></h2>
+                    <button class="btn-close" onclick="closeCompanyDetailModal()">×</button>
+                </div>
+                
+                <div class="company-info-grid" id="companyInfo">
+                    <!-- Company info will be inserted here -->
+                </div>
+                
+                <div class="visit-history">
+                    <div class="visit-header">
+                        <h3>訪問履歴</h3>
+                        <button class="btn-primary" onclick="showNewVisitModal()">
+                            <span>＋</span>
+                            <span>訪問記録を追加</span>
+                        </button>
+                    </div>
+                    
+                    <div id="visitsList">
+                        <div class="loading">
+                            <div class="loading-spinner"></div>
+                            <p>読み込み中...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- New Visit Modal -->
+        <div id="newVisitModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title">訪問記録を追加</h2>
+                    <button class="btn-close" onclick="closeNewVisitModal()">×</button>
+                </div>
+                
+                <div id="visitFormMessage"></div>
+                
+                <form id="newVisitForm" onsubmit="handleAddVisit(event)">
+                    <div class="form-group">
+                        <label>訪問日</label>
+                        <input type="date" name="date" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>確度</label>
+                        <select name="status">
+                            <option value="A">Aランク</option>
+                            <option value="B" selected>Bランク</option>
+                            <option value="C">Cランク</option>
+                            <option value="D">Dランク</option>
+                            <option value="失注">失注</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>次回アクション日</label>
+                        <input type="date" name="nextActionDate">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>訪問コスト（円）</label>
+                        <input type="number" name="cost">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>訪問議事録</label>
+                        <textarea name="notes" rows="4"></textarea>
+                    </div>
+                    
+                    <div class="modal-footer">
+                        <button type="button" class="btn-secondary" onclick="closeNewVisitModal()">キャンセル</button>
+                        <button type="submit" class="btn-primary" id="submitVisitBtn">追加</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuration
+        let SHEET_ID = localStorage.getItem('googleSheetId');
+        let companies = [];
+        let visits = [];
+        let currentCompanyId = null;
+        let currentView = 'dashboard';
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            if (!SHEET_ID) {
+                document.getElementById('setupScreen').style.display = 'block';
+            } else {
+                document.getElementById('mainApp').style.display = 'block';
+                loadAllData();
+            }
+            
+            // Set today's date as default for visit form
+            const today = new Date().toISOString().split('T')[0];
+            document.querySelector('#newVisitForm input[name="date"]').value = today;
+        });
+        
+        // Setup Functions
+        function saveSheetId() {
+            const sheetId = document.getElementById('sheetIdInput').value.trim();
+            if (!sheetId) {
+                alert('スプレッドシートIDを入力してください');
+                return;
+            }
+            
+            SHEET_ID = sheetId;
+            localStorage.setItem('googleSheetId', sheetId);
+            document.getElementById('setupScreen').style.display = 'none';
+            document.getElementById('mainApp').style.display = 'block';
+            loadAllData();
+        }
+        
+        function resetSheetId() {
+            if (confirm('設定をリセットしますか？')) {
+                localStorage.removeItem('googleSheetId');
+                location.reload();
+            }
+        }
+        
+        // Google Sheets API Functions
+        async function fetchSheetData(range) {
+            try {
+                const url = `https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/${range}?key=AIzaSyDyVJOYDZ4PJ-5lKlB2P-foqSqF5ds_Ajw`;
+                const response = await fetch(url);
+                
+                if (!response.ok) {
+                    throw new Error('データの取得に失敗しました');
+                }
+                
+                const data = await response.json();
+                return data.values || [];
+            } catch (error) {
+                console.error('Error fetching data:', error);
+                throw error;
+            }
+        }
+        
+        async function appendToSheet(range, values) {
+            try {
+                const url = `https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/${range}:append?valueInputOption=RAW&key=AIzaSyDyVJOYDZ4PJ-5lKlB2P-foqSqF5ds_Ajw`;
+                
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        values: [values]
+                    })
+                });
+                
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    if (errorData.error && errorData.error.message.includes('API key not valid')) {
+                        throw new Error('書き込み権限がありません。スプレッドシートの共有設定を「リンクを知っている全員が編集可」に変更してください。');
+                    }
+                    throw new Error('データの保存に失敗しました');
+                }
+                
+                return await response.json();
+            } catch (error) {
+                console.error('Error appending data:', error);
+                throw error;
+            }
+        }
+        
+        // Data Loading Functions
+        async function loadAllData() {
+            try {
+                await Promise.all([
+                    loadCompanies(),
+                    loadVisits()
+                ]);
+                
+                updateDashboard();
+                renderCompanies();
+                updateFilters();
+            } catch (error) {
+                console.error('Error loading data:', error);
+                alert('データの読み込みに失敗しました: ' + error.message);
+            }
+        }
+        
+        async function loadCompanies() {
+            try {
+                const data = await fetchSheetData('企業データ!A:N');
+                if (data.length > 1) {
+                    companies = data.slice(1).map((row, index) => ({
+                        id: row[0] || `company_${index}`,
+                        companyName: row[1] || '',
+                        industry: row[2] || '',
+                        revenue: row[3] || '',
+                        address: row[4] || '',
+                        employees: row[5] || '',
+                        ceo: row[6] || '',
+                        contactPerson: row[7] || '',
+                        sfUrl: row[8] || '',
+                        dealMonth: row[9] || '',
+                        leadDate: row[10] || '',
+                        salesperson: row[11] || '',
+                        meetingType: row[12] || '',
+                        createdAt: row[13] || new Date().toISOString()
+                    }));
+                }
+            } catch (error) {
+                console.error('Error loading companies:', error);
+                companies = [];
+            }
+        }
+        
+        async function loadVisits() {
+            try {
+                const data = await fetchSheetData('訪問履歴!A:H');
+                if (data.length > 1) {
+                    visits = data.slice(1).map((row, index) => ({
+                        id: row[0] || `visit_${index}`,
+                        companyId: row[1] || '',
+                        date: row[2] || '',
+                        status: row[3] || '',
+                        nextActionDate: row[4] || '',
+                        cost: row[5] || '',
+                        notes: row[6] || '',
+                        createdAt: row[7] || new Date().toISOString()
+                    }));
+                }
+            } catch (error) {
+                console.error('Error loading visits:', error);
+                visits = [];
+            }
+        }
+        
+        // View Switching
+        function showView(view) {
+            currentView = view;
+            if (view === 'dashboard') {
+                document.getElementById('dashboardView').style.display = 'block';
+                document.getElementById('companiesView').style.display = 'none';
+                document.getElementById('dashboardTab').classList.add('active');
+                document.getElementById('companiesTab').classList.remove('active');
+                updateDashboard();
+            } else {
+                document.getElementById('dashboardView').style.display = 'none';
+                document.getElementById('companiesView').style.display = 'block';
+                document.getElementById('dashboardTab').classList.remove('active');
+                document.getElementById('companiesTab').classList.add('active');
+                renderCompanies();
+            }
+        }
+        
+        // Modal Functions
+        function showNewCompanyModal() {
+            document.getElementById('newCompanyModal').classList.add('active');
+            document.getElementById('newCompanyForm').reset();
+            document.getElementById('companyFormMessage').innerHTML = '';
+        }
+        
+        function closeNewCompanyModal() {
+            document.getElementById('newCompanyModal').classList.remove('active');
+        }
+        
+        function showCompanyDetail(companyId) {
+            currentCompanyId = companyId;
+            const company = companies.find(c => c.id === companyId);
+            if (!company) return;
+            
+            document.getElementById('detailCompanyName').textContent = company.companyName;
+            
+            // Render company info
+            const infoHtml = `
+                <div class="info-item">
+                    <h3>業種</h3>
+                    <p>${company.industry || '-'}</p>
+                </div>
+                <div class="info-item">
+                    <h3>売上高</h3>
+                    <p>${company.revenue ? `${parseFloat(company.revenue).toLocaleString()}百万円` : '-'}</p>
+                </div>
+                <div class="info-item">
+                    <h3>従業員数</h3>
+                    <p>${company.employees || '-'}</p>
+                </div>
+                <div class="info-item">
+                    <h3>住所</h3>
+                    <p>${company.address || '-'}</p>
+                </div>
+                <div class="info-item">
+                    <h3>代表者</h3>
+                    <p>${company.ceo || '-'}</p>
+                </div>
+                <div class="info-item">
+                    <h3>先方担当者</h3>
+                    <p>${company.contactPerson || '-'}</p>
+                </div>
+                <div class="info-item">
+                    <h3>担当者</h3>
+                    <p>${company.salesperson || '-'}</p>
+                </div>
+                <div class="info-item">
+                    <h3>商談形式</h3>
+                    <p>${company.meetingType || '-'}</p>
+                </div>
+                <div class="info-item">
+                    <h3>商談月</h3>
+                    <p>${company.dealMonth || '-'}</p>
+                </div>
+                ${company.sfUrl ? `
+                <div class="info-item" style="grid-column: span 3;">
+                    <h3>Salesforceページ</h3>
+                    <p><a href="${company.sfUrl}" target="_blank">${company.sfUrl}</a></p>
+                </div>
+                ` : ''}
+            `;
+            document.getElementById('companyInfo').innerHTML = infoHtml;
+            
+            // Render visits
+            renderVisits(companyId);
+            
+            document.getElementById('companyDetailModal').classList.add('active');
+        }
+        
+        function closeCompanyDetailModal() {
+            document.getElementById('companyDetailModal').classList.remove('active');
+        }
+        
+        function showNewVisitModal() {
+            document.getElementById('newVisitModal').classList.add('active');
+            const today = new Date().toISOString().split('T')[0];
+            document.querySelector('#newVisitForm input[name="date"]').value = today;
+            document.getElementById('visitFormMessage').innerHTML = '';
+        }
+        
+        function closeNewVisitModal() {
+            document.getElementById('newVisitModal').classList.remove('active');
+        }
+        
+        // Form Handlers
+        async function handleAddCompany(event) {
+            event.preventDefault();
+            
+            const submitBtn = document.getElementById('submitCompanyBtn');
+            submitBtn.disabled = true;
+            submitBtn.textContent = '登録中...';
+            
+            try {
+                const formData = new FormData(event.target);
+                const newId = `company_${Date.now()}`;
+                const values = [
+                    newId,
+                    formData.get('companyName'),
+                    formData.get('industry'),
+                    formData.get('revenue'),
+                    formData.get('address'),
+                    formData.get('employees'),
+                    formData.get('ceo'),
+                    formData.get('contactPerson'),
+                    formData.get('sfUrl'),
+                    formData.get('dealMonth'),
+                    formData.get('leadDate'),
+                    formData.get('salesperson'),
+                    formData.get('meetingType'),
+                    new Date().toISOString()
+                ];
+                
+                await appendToSheet('企業データ', values);
+                
+                // Show success message
+                document.getElementById('companyFormMessage').innerHTML = 
+                    '<div class="success-message">企業を登録しました</div>';
+                
+                // Reload data
+                await loadAllData();
+                
+                setTimeout(() => {
+                    closeNewCompanyModal();
+                }, 1000);
+                
+            } catch (error) {
+                document.getElementById('companyFormMessage').innerHTML = 
+                    `<div class="error-message">エラー: ${error.message}</div>`;
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = '登録';
+            }
+        }
+        
+        async function handleAddVisit(event) {
+            event.preventDefault();
+            
+            const submitBtn = document.getElementById('submitVisitBtn');
+            submitBtn.disabled = true;
+            submitBtn.textContent = '追加中...';
+            
+            try {
+                const formData = new FormData(event.target);
+                const newId = `visit_${Date.now()}`;
+                const values = [
+                    newId,
+                    currentCompanyId,
+                    formData.get('date'),
+                    formData.get('status'),
+                    formData.get('nextActionDate'),
+                    formData.get('cost'),
+                    formData.get('notes'),
+                    new Date().toISOString()
+                ];
+                
+                await appendToSheet('訪問履歴', values);
+                
+                // Show success message
+                document.getElementById('visitFormMessage').innerHTML = 
+                    '<div class="success-message">訪問記録を追加しました</div>';
+                
+                // Reload data
+                await loadVisits();
+                renderVisits(currentCompanyId);
+                
+                setTimeout(() => {
+                    closeNewVisitModal();
+                }, 1000);
+                
+            } catch (error) {
+                document.getElementById('visitFormMessage').innerHTML = 
+                    `<div class="error-message">エラー: ${error.message}</div>`;
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = '追加';
+            }
+        }
+        
+        // Render Functions
+        function renderCompanies() {
+            const loadingEl = document.getElementById('loadingCompanies');
+            const contentEl = document.getElementById('companiesContent');
+            const tbody = document.getElementById('companiesTableBody');
+            
+            loadingEl.style.display = 'none';
+            contentEl.style.display = 'block';
+            
+            const filteredCompanies = getFilteredCompanies();
+            
+            if (filteredCompanies.length === 0) {
+                tbody.innerHTML = '';
+                document.getElementById('emptyState').style.display = 'block';
+                return;
+            }
+            
+            document.getElementById('emptyState').style.display = 'none';
+            
+            tbody.innerHTML = filteredCompanies.map(company => {
+                const companyVisits = visits.filter(v => v.companyId === company.id);
+                const latestVisit = companyVisits[companyVisits.length - 1];
+                const statusBadge = latestVisit ? getStatusBadge(latestVisit.status) : '';
+                
+                return `
+                    <tr>
+                        <td>${company.companyName}</td>
+                        <td>${company.industry || '-'}</td>
+                        <td>${company.revenue ? `${parseFloat(company.revenue).toLocaleString()}百万円` : '-'}</td>
+                        <td>${statusBadge}</td>
+                        <td>${company.salesperson || '-'}</td>
+                        <td>${companyVisits.length}</td>
+                        <td>
+                            <button class="btn-detail" onclick="showCompanyDetail('${company.id}')">
+                                <span>👁️</span>
+                                <span>詳細</span>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+        
+        function renderVisits(companyId) {
+            const visitsList = document.getElementById('visitsList');
+            const companyVisits = visits.filter(v => v.companyId === companyId);
+            
+            if (companyVisits.length === 0) {
+                visitsList.innerHTML = '<p style="text-align: center; color: #6b7280; padding: 40px;">訪問履歴がありません</p>';
+                return;
+            }
+            
+            visitsList.innerHTML = companyVisits.map(visit => `
+                <div class="visit-item">
+                    <div class="visit-meta">
+                        <div style="display: flex; align-items: center; gap: 16px;">
+                            <span class="visit-date">${visit.date}</span>
+                            ${getStatusBadge(visit.status)}
+                        </div>
+                        ${visit.cost ? `<span class="visit-date">コスト: ${visit.cost}円</span>` : ''}
+                    </div>
+                    ${visit.notes ? `<p class="visit-notes">${visit.notes}</p>` : ''}
+                    ${visit.nextActionDate ? `<p class="visit-next">次回アクション: ${visit.nextActionDate}</p>` : ''}
+                </div>
+            `).join('');
+        }
+        
+        function getStatusBadge(status) {
+            const statusMap = {
+                'A': { class: 'status-A', label: 'Aランク' },
+                'B': { class: 'status-B', label: 'Bランク' },
+                'C': { class: 'status-C', label: 'Cランク' },
+                'D': { class: 'status-D', label: 'Dランク' },
+                '失注': { class: 'status-lost', label: '失注' }
+            };
+            
+            const statusInfo = statusMap[status];
+            if (!statusInfo) return '';
+            
+            return `<span class="status-badge ${statusInfo.class}">${statusInfo.label}</span>`;
+        }
+        
+        // Filter Functions
+        function getFilteredCompanies() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const filterStatus = document.getElementById('filterStatus').value;
+            const filterIndustry = document.getElementById('filterIndustry').value;
+            const filterSalesperson = document.getElementById('filterSalesperson').value;
+            
+            return companies.filter(company => {
+                const matchesSearch = company.companyName.toLowerCase().includes(searchTerm) ||
+                                    (company.industry && company.industry.toLowerCase().includes(searchTerm));
+                
+                const companyVisits = visits.filter(v => v.companyId === company.id);
+                const latestVisit = companyVisits[companyVisits.length - 1];
+                const currentStatus = latestVisit ? latestVisit.status : 'none';
+                const matchesStatus = filterStatus === 'all' || currentStatus === filterStatus;
+                
+                const matchesIndustry = filterIndustry === 'all' || company.industry === filterIndustry;
+                const matchesSalesperson = filterSalesperson === 'all' || company.salesperson === filterSalesperson;
+                
+                return matchesSearch && matchesStatus && matchesIndustry && matchesSalesperson;
+            });
+        }
+        
+        function filterCompanies() {
+            renderCompanies();
+        }
+        
+        function updateFilters() {
+            // Update industry filter
+            const industries = [...new Set(companies.map(c => c.industry).filter(Boolean))];
+            const industrySelect = document.getElementById('filterIndustry');
+            industrySelect.innerHTML = '<option value="all">すべての業種</option>' +
+                industries.map(industry => `<option value="${industry}">${industry}</option>`).join('');
+            
+            // Update salesperson filter
+            const salespersons = [...new Set(companies.map(c => c.salesperson).filter(Boolean))];
+            const salespersonSelect = document.getElementById('filterSalesperson');
+            salespersonSelect.innerHTML = '<option value="all">すべての担当者</option>' +
+                salespersons.map(person => `<option value="${person}">${person}</option>`).join('');
+        }
+        
+        // Dashboard Functions
+        function updateDashboard() {
+            const loadingEl = document.getElementById('loadingDashboard');
+            const contentEl = document.getElementById('dashboardContent');
+            
+            loadingEl.style.display = 'none';
+            contentEl.style.display = 'block';
+            
+            const metrics = calculateMetrics();
+            
+            document.getElementById('totalCompanies').textContent = metrics.totalCompanies;
+            document.getElementById('totalRevenue').textContent = metrics.totalRevenue.toLocaleString();
+            document.getElementById('totalVisits').textContent = metrics.totalVisits;
+            document.getElementById('aRankCount').textContent = metrics.statusCounts['A'] || 0;
+            
+            document.getElementById('statusA').textContent = metrics.statusCounts['A'] || 0;
+            document.getElementById('statusB').textContent = metrics.statusCounts['B'] || 0;
+            document.getElementById('statusC').textContent = metrics.statusCounts['C'] || 0;
+            document.getElementById('statusD').textContent = metrics.statusCounts['D'] || 0;
+            document.getElementById('statusLost').textContent = metrics.statusCounts['失注'] || 0;
+        }
+        
+        function calculateMetrics() {
+            const statusCounts = { 'A': 0, 'B': 0, 'C': 0, 'D': 0, '失注': 0 };
+            let totalRevenue = 0;
+            let totalVisits = visits.length;
+            
+            companies.forEach(company => {
+                const companyVisits = visits.filter(v => v.companyId === company.id);
+                const latestVisit = companyVisits[companyVisits.length - 1];
+                if (latestVisit && statusCounts.hasOwnProperty(latestVisit.status)) {
+                    statusCounts[latestVisit.status]++;
+                }
+                totalRevenue += parseFloat(company.revenue) || 0;
+            });
+            
+            return {
+                statusCounts,
+                totalRevenue,
+                totalVisits,
+                totalCompanies: companies.length
+            };
+        }
+    </script>
+</body>
+</html>
